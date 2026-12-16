@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <link rel="icon" href="data:,">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Ticket Bin</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="kiosk-body">
+  <header class="topbar">
+    <div class="brand"><span class="dot" aria-hidden="true"></span>SMART TICKET BIN</div>
+    <div class="topnote" id="topnote">Demo build</div>
+  </header>
+
+  <main class="kiosk">
+    <section class="panel screen-panel" aria-live="polite" aria-label="Bin screen">
+      <div id="screen" class="screen"></div>
+    </section>
+
+    <aside class="panel demo-panel" aria-label="Demo camera">
+      <div class="demo-head">
+        <h2>Demo camera</h2>
+        <button id="refresh" class="btn small ghost" type="button">New sample tickets</button>
+      </div>
+      <p class="muted">The camera is simulated. Pick a ticket to drop it in the bin, or type one in. Drop the same ticket twice to see it rejected.</p>
+      <div id="samples" class="samples"></div>
+
+      <details class="manual">
+        <summary>Type ticket details</summary>
+        <form id="manual" class="manual-form" autocomplete="off">
+          <label>Ticket number
+            <input name="ticket_no" required maxlength="20" placeholder="22321A34990">
+          </label>
+          <label>Serial number
+            <input name="serial" required inputmode="numeric" maxlength="14" placeholder="34109784">
+          </label>
+          <label>Issued at
+            <input name="issued_at" type="datetime-local" required>
+          </label>
+          <button class="btn small" type="submit">Drop into bin</button>
+        </form>
+      </details>
+    </aside>
+  </main>
+
+  <footer class="foot">
+    <a href="{{ url_for('admin') }}">Admin</a>
+  </footer>
+
+  <script src="{{ url_for('static', filename='kiosk.js') }}"></script>
+</body>
+</html>
