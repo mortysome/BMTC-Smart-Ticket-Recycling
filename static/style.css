@@ -27,7 +27,7 @@ h1, h2 { line-height: 1.1; }
 .foot { display: flex; justify-content: space-between; gap: 16px; padding: 14px 32px; font-size: 0.8rem; color: var(--muted); margin-top: auto; }
 
 /* kiosk layout */
-.kiosk { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; padding: 28px 32px; align-items: start; }
+.kiosk { display: block; max-width: 720px; margin: 0 auto; padding: 28px 20px; }
 .panel { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 28px; }
 .screen-panel { min-height: 640px; border-radius: 24px; }
 .screen { display: flex; flex-direction: column; gap: 20px; }
@@ -44,10 +44,6 @@ h1, h2 { line-height: 1.1; }
 .pill.wait { background: var(--paper); color: var(--ink); border: 2px solid var(--ink); }
 
 /* scan target */
-.target { position: relative; overflow: hidden; border: 3px dashed var(--stamp); border-radius: 18px; height: 200px; display: flex; align-items: center; justify-content: center; }
-.scanline { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--stamp); opacity: 0.0; }
-.target.active .scanline { opacity: 0.85; animation: sweep 0.9s ease-in-out infinite alternate; }
-@keyframes sweep { from { top: 0; } to { top: calc(100% - 4px); } }
 
 /* ticket details */
 .details { display: grid; grid-template-columns: max-content 1fr; gap: 6px 20px; background: var(--paper); border-radius: 14px; padding: 16px 20px; }
@@ -85,21 +81,8 @@ h1, h2 { line-height: 1.1; }
 .voucher { font-family: var(--mono); font-size: 3rem; font-weight: 700; letter-spacing: 4px; color: var(--stamp); background: var(--paper); border: 3px dashed var(--stamp); border-radius: 18px; padding: 22px; text-align: center; }
 
 /* demo panel */
-.demo-panel { display: flex; flex-direction: column; gap: 14px; }
-.demo-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.demo-head h2 { font-size: 1.3rem; }
-.samples { display: flex; flex-direction: column; gap: 12px; }
-.sample { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
-.sample-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.sample .btn { align-self: flex-start; margin-top: 6px; }
 .badge { font-family: var(--mono); font-size: 0.75rem; font-weight: 700; background: var(--ink); color: var(--paper); border-radius: 20px; padding: 3px 10px; }
 .note { font-size: 0.85rem; color: var(--stamp); font-weight: 600; }
-.manual { border-top: 1px solid var(--line); padding-top: 12px; }
-.manual summary { cursor: pointer; font-weight: 650; }
-.manual-form { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
-.manual-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--muted); }
-.manual-form input { font: inherit; font-size: 1rem; padding: 10px 12px; border: 2px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
-.manual-form .btn { align-self: flex-start; }
 
 /* admin */
 .admin { padding: 28px 32px; display: flex; flex-direction: column; gap: 24px; }
@@ -130,3 +113,20 @@ h1, h2 { line-height: 1.1; }
   .screen-panel { min-height: 0; }
   .headline { font-size: 1.8rem; }
 }
+
+/* ticket entry form */
+.entry-form { display: flex; flex-direction: column; gap: 16px; margin: 8px 0 4px; }
+.entry-form label { display: flex; flex-direction: column; gap: 6px; font-weight: 650; }
+.entry-form input { font: inherit; font-size: 1.25rem; padding: 14px 16px; border: 2px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); }
+.entry-form input:focus { outline: none; border-color: var(--stamp); }
+.entry-form .btn { align-self: flex-start; }
+
+/* verification steps */
+.checks { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.checks li { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 1.05rem; }
+.checks li.now { color: var(--ink); font-weight: 650; }
+.checks li.done { color: var(--leaf); }
+.checks .mark { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; flex: none; }
+.checks li.now .mark { border-color: var(--stamp); border-top-color: transparent; animation: spin 0.8s linear infinite; }
+.checks li.done .mark { border-color: var(--leaf); background: var(--leaf); color: #fff; }
+@keyframes spin { to { transform: rotate(360deg); } }
