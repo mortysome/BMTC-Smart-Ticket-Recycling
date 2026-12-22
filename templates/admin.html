@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='favicon.png') }}">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Ticket Bin: Admin</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="admin-body">
+  <header class="topbar">
+    <div class="brand"><span class="dot" aria-hidden="true"></span>SMART TICKET BIN · ADMIN</div>
+    <div class="topnote"><a href="{{ url_for('kiosk') }}">Back to kiosk</a></div>
+  </header>
+
+  <main class="admin">
+    <p id="status" class="muted" role="status">Loading…</p>
+
+    <section class="tiles" id="tiles" aria-label="Totals"></section>
+
+    <div class="admin-grid">
+      <section class="panel">
+        <h2>Scans by result</h2>
+        <div id="results" class="result-list"></div>
+      </section>
+      <section class="panel">
+        <h2>Tickets accepted, last 12 hours</h2>
+        <div id="hourly" class="bars" role="img" aria-label="Tickets accepted per hour"></div>
+      </section>
+    </div>
+
+    <div class="admin-grid">
+      <section class="panel">
+        <h2>Recent scans</h2>
+        <table class="table">
+          <thead><tr><th>Time</th><th>Ticket no.</th><th>Serial</th><th>Result</th></tr></thead>
+          <tbody id="recent"></tbody>
+        </table>
+      </section>
+      <section class="panel">
+        <h2>Recent rewards</h2>
+        <table class="table">
+          <thead><tr><th>Time</th><th>Code</th><th>Value</th><th>Mobile</th></tr></thead>
+          <tbody id="vouchers"></tbody>
+        </table>
+        <div class="reset">
+          <button id="reset" class="btn small ghost" type="button">Reset demo data</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="{{ url_for('static', filename='admin.js') }}"></script>
+</body>
+</html>
