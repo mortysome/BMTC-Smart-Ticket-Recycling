@@ -2,13 +2,10 @@
   "use strict";
 
   const screen = document.getElementById("screen");
-  const samplesEl = document.getElementById("samples");
   const topnote = document.getElementById("topnote");
-  const manual = document.getElementById("manual");
   const IDLE_MS = 60000;
 
   let config = { points_per_reward: 10, reward_value_rupees: 10, recent_hours: 24 };
-  let samples = [];
   let sessionId = newSession();
   let visitCount = 0; // tickets accepted this visit that are not saved to a number yet
   let mobile = "";
@@ -107,6 +104,10 @@
       voucher: renderVoucher,
     };
     screen.replaceChildren(...views[state.name]().filter(Boolean));
+    if (state.name === "idle") {
+      const first = screen.querySelector("input");
+      if (first) first.focus();
+    }
   }
 
   // ---- views -------------------------------------------------------------
@@ -122,19 +123,56 @@
   }
 
   function renderIdle() {
+    const form = h(
+      "form",
+      { class: "entry-form", autocomplete: "off", onsubmit: submitTicket },
+      h(
+        "label",
+        {},
+        "Ticket number",
+        h("input", { name: "ticket_no", required: true, maxlength: "20", placeholder: "e.g. 22321A34990", autocapitalize: "characters", spellcheck: "false" }),
+      ),
+      h(
+        "label",
+        {},
+        "Serial number",
+        h("input", { name: "serial", required: true, maxlength: "14", inputmode: "numeric", placeholder: "e.g. 34109784" }),
+      ),
+      h("button", { class: "btn primary", type: "submit" }, "Submit ticket"),
+    );
     return [
-      h("p", { class: "pill wait", text: "READY" }),
-      h("h2", { class: "headline", text: "Drop your used ticket in the slot" }),
-      h("div", { class: "target" }, h("div", { class: "scanline" }), h("p", { class: "muted", text: "Camera is ready (simulated)" })),
+      h("h2", { class: "headline", text: "Enter your ticket details" }),
+      h("p", { class: "n", text: "Type the ticket number and serial number printed on your used ticket, then drop the ticket in the bin." }),
+      form,
       visitBar(),
     ];
   }
 
+  const CHECK_STEPS = [
+    "Connecting to BMTC records…",
+    "Verifying ticket number…",
+    "Verifying serial number…",
+    "Confirming the ticket has not been used…",
+  ];
+  const STEP_MS = 1400; // 4 steps x 1.4 s = about 5.6 s in total
+
   function renderScanning() {
+    const current = state.step || 0;
     return [
-      h("p", { class: "pill wait", text: "READING" }),
-      h("h2", { class: "headline", text: "Reading your ticket…" }),
-      h("div", { class: "target active" }, h("div", { class: "scanline" }), h("p", { class: "muted", text: "Hold on" })),
+      h("p", { class: "pill wait", text: "CHECKING WITH BMTC" }),
+      h("h2", { class: "headline", text: "Checking your ticket…" }),
+      h(
+        "ul",
+        { class: "checks" },
+        CHECK_STEPS.map((label, i) =>
+          h(
+            "li",
+            { class: i < current ? "done" : i === current ? "now" : "" },
+            h("span", { class: "mark", "aria-hidden": "true" }, i < current ? "\u2713" : ""),
+            label,
+          ),
+        ),
+      ),
     ];
   }
 
@@ -156,7 +194,7 @@
     accepted: { pill: "TICKET ACCEPTED", cls: "ok", title: "+1 ride point" },
     duplicate: { pill: "ALREADY USED", cls: "no", title: "No point added" },
     expired: { pill: "TICKET TOO OLD", cls: "no", title: "No point added" },
-    invalid: { pill: "NOT READ", cls: "no", title: "Could not read the ticket" },
+    invalid: { pill: "CHECK DETAILS", cls: "no", title: "Ticket not accepted" },
   };
 
   function renderResult() {
@@ -172,7 +210,7 @@
         "div",
         { class: "row" },
         visitCount > 0 ? h("button", { class: accepted ? "btn primary" : "btn", type: "button", onclick: startClaim }, "Save my points") : null,
-        h("button", { class: "btn", type: "button", onclick: () => show("idle") }, accepted ? "Drop another ticket" : "Try another ticket"),
+        h("button", { class: "btn", type: "button", onclick: () => show("idle") }, accepted ? "Enter another ticket" : "Try another ticket"),
       ),
     ];
   }
@@ -327,72 +365,33 @@
   async function doScan(ticket) {
     if (busy) return;
     busy = true;
-    show("scanning");
-    const [reply] = await Promise.all([api("/api/scan", { ...ticket, session_id: sessionId }), sleep(900)]);
+    const request = api("/api/scan", { ...ticket, session_id: sessionId });
+    for (let i = 0; i < CHECK_STEPS.length; i++) {
+      show("scanning", { step: i });
+      await sleep(STEP_MS);
+    }
+    const reply = await request;
     busy = false;
     const r = reply.result ? reply : { result: "invalid", message: "Could not reach the bin server.", ticket: null };
     if (r.result === "accepted") visitCount += 1;
     show("result", { r });
   }
 
-  // ---- demo camera panel ----------------------------------------------------
-
-  function renderSamples() {
-    samplesEl.replaceChildren(
-      ...samples.map((s, i) =>
-        h(
-          "article",
-          { class: "sample" },
-          h("div", { class: "sample-top" }, h("strong", { text: s.label }), s.dropped ? h("span", { class: "badge", text: `Dropped ×${s.dropped}` }) : null),
-          h("p", { class: "mono", text: `${s.ticket_no} · ${s.serial}` }),
-          h("p", { class: "n", text: `${s.from_stop} to ${s.to_stop}` }),
-          h("p", { class: "n", text: `Route ${s.route} · ${fareText(s)} · ${fmtTime(s.issued_at)}` }),
-          s.note ? h("p", { class: "note", text: s.note }) : null,
-          h("button", { class: "btn small", type: "button", onclick: () => dropSample(i) }, "Drop into bin"),
-        ),
-      ),
-    );
-  }
-
-  function dropSample(index) {
-    if (busy) return;
-    samples[index].dropped += 1;
-    renderSamples();
-    doScan(samples[index]);
-  }
-
-  async function loadSamples() {
-    const data = await api("/api/samples");
-    samples = (data.tickets || []).map((t) => ({ ...t, dropped: 0 }));
-    renderSamples();
-  }
-
-  function nowLocalInput() {
-    const d = new Date();
-    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-    return d.toISOString().slice(0, 16);
-  }
-
-  manual.elements.issued_at.value = nowLocalInput();
-  manual.addEventListener("submit", (event) => {
+  function submitTicket(event) {
     event.preventDefault();
-    const form = new FormData(manual);
-    const issued = new Date(form.get("issued_at"));
-    doScan({
-      ticket_no: form.get("ticket_no"),
-      serial: form.get("serial"),
-      issued_at: Number.isNaN(issued.getTime()) ? "" : issued.toISOString(),
-    });
-  });
-  document.getElementById("refresh").addEventListener("click", loadSamples);
+    const form = new FormData(event.target);
+    doScan({ ticket_no: form.get("ticket_no"), serial: form.get("serial") });
+  }
+
+  // typing in a field counts as activity, so the idle timer does not wipe a half-entered ticket
+  screen.addEventListener("input", touch);
 
   // ---- start ----------------------------------------------------------------
 
   (async function init() {
     const cfg = await api("/api/config");
     if (cfg.points_per_reward) config = cfg;
-    topnote.textContent = `${config.points_per_reward} points = ₹${config.reward_value_rupees} off (illustrative) · tickets count for ${config.recent_hours} h`;
-    await loadSamples();
+    topnote.textContent = `${config.points_per_reward} points = ₹${config.reward_value_rupees} off`;
     show("idle");
   })();
 })();
